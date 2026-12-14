@@ -47,8 +47,38 @@ jobs:
         pyinstaller -y --log-level=WARN win_DCscope.spec
         # Run the binary (the most simple test)
         dist\\DCscope\\DCscope.exe --version
+    - name: Azure Trusted Signing of executable
+      if: runner.os == 'windows'
+      uses: azure/trusted-signing-action@v0.5.0
+      with:
+        azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+        azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+        azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+        endpoint: ${{ secrets.AZURE_ENDPOINT }}
+        trusted-signing-account-name: ${{ secrets.AZURE_CODE_SIGNING_NAME }}
+        certificate-profile-name: ${{ secrets.AZURE_CERT_PROFILE_NAME }}
+        # Sign all exes inside the folder
+        files-folder: .\build-recipes\dist\DCscope
+        files-folder-filter: exe
+    - name: Create windows installer
+      if: runner.os == 'windows'
+      working-directory: ./build-recipes
+      run: |
         python win_make_iss.py
         ISCC.exe /Q win_dcscope.iss
+    - name: Azure Trusted Signing of installer
+      if: runner.os == 'windows'
+      uses: azure/trusted-signing-action@v0.5.0
+      with:
+        azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+        azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+        azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+        endpoint: ${{ secrets.AZURE_ENDPOINT }}
+        trusted-signing-account-name: ${{ secrets.AZURE_CODE_SIGNING_NAME }}
+        certificate-profile-name: ${{ secrets.AZURE_CERT_PROFILE_NAME }}
+        # Sign all exes inside the folder
+        files-folder: .\build-recipes\Output
+        files-folder-filter: exe
     - name: Build macOS app
       if: runner.os == 'macOS'
       working-directory: ./build-recipes
